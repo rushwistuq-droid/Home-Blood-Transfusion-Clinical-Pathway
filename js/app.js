@@ -1,0 +1,347 @@
+/* 在宅輸血チェックシート：画面の動き
+ * 内容（工程・項目・日数）は js/data.js にあります。ふだんの修正は data.js だけで足ります。
+ */
+(function () {
+  'use strict';
+
+  var P = window.PATHWAY;
+  var KEY_CASES = 'htx.cases.v1';
+  var KEY_SETTINGS = 'htx.settings.v1';
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+
+  // ---------- 保存（使えない環境でも落ちないように） ----------
+  function load(key, fallback) {
+    try {
+      var v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 保存不可の環境 */ }
+  }
+
+  // ---------- 設定（日数） ----------
+  function defaultSettings() {
+    var s = { avoidWeekend: P.avoidWeekendDefault !== false, days: {} };
+    P.timings.forEach(function (t) { s.days[t.key] = t.days; });
+    return s;
+  }
+  var settings = (function () {
+    var d = defaultSettings();
+    var saved = load(KEY_SETTINGS, null);
+    if (saved && saved.days) {
+      Object.keys(d.days).forEach(function (k) {
+        if (typeof saved.days[k] === 'number') d.days[k] = saved.days[k];
+      });
+      if (typeof saved.avoidWeekend === 'boolean') d.avoidWeekend = saved.avoidWeekend;
+    }
+    return d;
+  })();
+
+  // ---------- 日付 ----------
+  function parseDate(s) {
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function diffDays(a, b) { return Math.round((a - b) / 86400000); }
+  function fmt(d) { return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
+  function fmtStamp(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function timingOf(item) {
+    if (!item.when) return null;
+    for (var i = 0; i < P.timings.length; i++) if (P.timings[i].key === item.when) return P.timings[i];
+    return null;
+  }
+
+  // 休み（土日・data.js の holidays・年末年始）かどうか
+  var HOLI = {};
+  (P.holidays || []).forEach(function (h) { HOLI[h] = true; });
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function isClosed(d) {
+    if (d.getDay() === 0 || d.getDay() === 6) return true;
+    if (HOLI[ymd(d)]) return true;
+    var md = (d.getMonth() + 1) * 100 + d.getDate();
+    return (P.yearEndClosed !== false) && (md >= 1229 || md <= 103);
+  }
+
+  // 期限日を計算（休みの日の繰り上げ・繰り下げを含む）
+  function dueOf(item, txDate) {
+    var t = timingOf(item);
+    if (!t || !txDate) return null;
+    var d = addDays(txDate, settings.days[t.key]);
+    var shifted = 0; // -1 = 前の金曜に繰り上げ / +1 = 次の月曜に繰り下げ
+    if (settings.avoidWeekend && item.weekday) {
+      // 輸血前の作業は前の金曜へ繰り上げ、輸血後の作業（輸血後感染症検査など）は次の月曜へ繰り下げ
+      var step = d < txDate ? -1 : (d > txDate ? 1 : 0);
+      while (step && isClosed(d)) { d = addDays(d, step); shifted = step; }
+    }
+    // 規則上これより前にはできない日（例：交差適合試験は3日以内）を超えたら警告
+    var tooEarly = typeof item.earliest === 'number' && diffDays(d, txDate) < item.earliest;
+    return { date: d, shifted: shifted, timing: t, tooEarly: tooEarly, earliest: item.earliest };
+  }
+
+  // ---------- 症例 ----------
+  var cases = load(KEY_CASES, {});
+  var current = newCase();
+
+  function newCase() {
+    return { id: 'c' + Date.now(), patient: '', txDate: '', kind: 'first', units: '2', checks: {} };
+  }
+  function persist() {
+    if (!current.patient && !current.txDate && !Object.keys(current.checks).length) return;
+    cases[current.id] = current;
+    save(KEY_CASES, cases);
+    renderSaved();
+  }
+
+  function applies(item) { return !item.kinds || item.kinds.indexOf(current.kind) >= 0; }
+
+  // ---------- 画面要素 ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  function dueChip(due) {
+    var chip = el('span', 'due');
+    if (!due) return chip;
+    var rel;
+    if (due.timing.days === 0) rel = '輸血当日';
+    else if (due.timing.days > 0) rel = '輸血' + due.timing.days + '日後';
+    else rel = '輸血' + (-due.timing.days) + '日前';
+    chip.textContent = fmt(due.date) + (due.timing.days < 0 ? ' までに' : '') + '（' + rel + (due.shifted < 0 ? '・休日のため繰上げ' : (due.shifted > 0 ? '・休日のため繰下げ' : '')) + '）';
+    if (due.tooEarly) {
+      var w = el('span', 'warn', '⚠ 輸血日の' + (-due.earliest) + '日前より早くなります。この日に採った検体は規則上使えません。輸血日の曜日を変えるか、期限内の別の日（土日を含む）に採血してください');
+      var wrap = el('span', 'due-wrap'); wrap.appendChild(chip); wrap.appendChild(w); return wrap;
+    }
+    return chip;
+  }
+  function urgency(due, done) {
+    if (done || !due) return '';
+    var n = diffDays(due.date, today());
+    if (due.tooEarly) return 'late';
+    if (n < 0) return 'late';
+    if (n === 0) return 'today';
+    if (n <= 2) return 'soon';
+    return '';
+  }
+
+  function renderNext() {
+    var box = $('next-card');
+    box.innerHTML = '';
+    var tx = parseDate(current.txDate);
+    if (!tx) {
+      box.appendChild(el('h2', null, 'まず輸血予定日を入れてください'));
+      box.appendChild(el('p', 'hint', '入れると、検査・発注・準備をそれぞれ「いつまでに」行うかが表示されます。'));
+      return;
+    }
+    var todo = [];
+    P.phases.forEach(function (ph) {
+      ph.items.forEach(function (it) {
+        if (!applies(it) || current.checks[it.id]) return;
+        var due = dueOf(it, tx);
+        if (due) todo.push({ it: it, due: due });
+      });
+    });
+    todo.sort(function (a, b) { return a.due.date - b.due.date; });
+    var n = diffDays(tx, today());
+    var head = n > 0 ? '輸血まであと ' + n + ' 日' : (n === 0 ? '今日は輸血日です' : '輸血日から ' + (-n) + ' 日経過');
+    box.appendChild(el('h2', null, head + '（' + fmt(tx) + '）'));
+    if (!todo.length) { box.appendChild(el('p', null, '期限のある項目はすべて完了しています。')); return; }
+    box.appendChild(el('p', 'hint', '次にやること（期限の近い順）'));
+    var ul = el('ul', 'next-list');
+    todo.slice(0, 5).forEach(function (x) {
+      var li = el('li', urgency(x.due, false));
+      li.appendChild(dueChip(x.due));
+      li.appendChild(el('span', null, x.it.text));
+      li.addEventListener('click', function () {
+        var row = document.querySelector('[data-item="' + x.it.id + '"]');
+        if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 1200); }
+      });
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
+  function renderPhases() {
+    var root = $('phases');
+    root.innerHTML = '';
+    var tx = parseDate(current.txDate);
+    var total = 0, done = 0;
+
+    P.phases.forEach(function (ph, idx) {
+      var items = ph.items.filter(applies);
+      if (!items.length) return;
+      var sec = el('section', 'card phase');
+      sec.style.setProperty('--phase', ph.color || '#4a6fa5');
+      var h = el('h2', null);
+      h.appendChild(el('span', 'num', String(idx + 1)));
+      h.appendChild(document.createTextNode(ph.title));
+      var cnt = items.filter(function (i) { return current.checks[i.id]; }).length;
+      h.appendChild(el('span', 'count', cnt + ' / ' + items.length));
+      sec.appendChild(h);
+      if (ph.note) sec.appendChild(el('p', 'phase-note', ph.note));
+
+      var ul = el('ul', 'items');
+      items.forEach(function (it) {
+        total++;
+        var chk = current.checks[it.id];
+        if (chk) done++;
+        var due = dueOf(it, tx);
+        var li = el('li', 'item ' + urgency(due, !!chk) + (chk ? ' done' : ''));
+        li.setAttribute('data-item', it.id);
+
+        var lab = el('label', 'item-main');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!chk;
+        cb.addEventListener('change', function () {
+          if (cb.checked) current.checks[it.id] = { by: $('staff').value.trim(), at: new Date().toISOString() };
+          else delete current.checks[it.id];
+          persist();
+          render();
+        });
+        lab.appendChild(cb);
+        var body = el('span', 'item-body');
+        var title = el('span', 'item-text', it.text);
+        body.appendChild(title);
+        var meta = el('span', 'item-meta');
+        if (it.who) meta.appendChild(el('span', 'who', it.who));
+        if (due) meta.appendChild(dueChip(due));
+        if (chk) meta.appendChild(el('span', 'stamp', '✓ ' + (chk.by || '') + ' ' + fmtStamp(chk.at)));
+        body.appendChild(meta);
+        lab.appendChild(body);
+        li.appendChild(lab);
+
+        if (it.detail && it.detail.length) {
+          var det = document.createElement('details');
+          det.appendChild(el('summary', null, '詳しく'));
+          var dl = el('ul', 'detail');
+          it.detail.forEach(function (d) { dl.appendChild(el('li', null, d)); });
+          det.appendChild(dl);
+          li.appendChild(det);
+        }
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+      root.appendChild(sec);
+    });
+
+    var pct = total ? Math.round(done / total * 100) : 0;
+    $('progress').querySelector('.bar').style.width = pct + '%';
+    $('progress').querySelector('span').textContent = '完了 ' + done + ' / ' + total + '（' + pct + '%）';
+  }
+
+  function renderSaved() {
+    var sel = $('saved-cases');
+    sel.innerHTML = '';
+    var opt0 = el('option', null, '― 新規 ―'); opt0.value = ''; sel.appendChild(opt0);
+    Object.keys(cases).map(function (k) { return cases[k]; })
+      .sort(function (a, b) { return (b.txDate || '').localeCompare(a.txDate || ''); })
+      .forEach(function (c) {
+        var o = el('option', null, (c.patient || '（名前なし）') + '　' + (c.txDate || '日付未定') + '　' + (c.kind === 'first' ? '在宅で初回' : '在宅で2回目以降'));
+        o.value = c.id;
+        if (c.id === current.id) o.selected = true;
+        sel.appendChild(o);
+      });
+  }
+
+  function fillForm() {
+    $('patient').value = current.patient;
+    $('tx-date').value = current.txDate;
+    $('units').value = current.units;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=kind]'), function (r) { r.checked = r.value === current.kind; });
+  }
+
+  function render() { renderNext(); renderPhases(); }
+
+  // ---------- 設定画面 ----------
+  function renderSettings() {
+    var box = $('settings-fields');
+    box.innerHTML = '';
+    P.timings.forEach(function (t) {
+      var row = el('label', 'set-row');
+      row.appendChild(el('span', 'set-label', t.label));
+      var inp = document.createElement('input');
+      inp.type = 'number'; inp.step = '1'; inp.value = settings.days[t.key];
+      inp.addEventListener('change', function () {
+        var v = parseInt(inp.value, 10);
+        if (!isNaN(v)) { settings.days[t.key] = v; save(KEY_SETTINGS, settings); render(); }
+      });
+      row.appendChild(inp);
+      row.appendChild(el('span', 'set-unit', '日'));
+      if (t.note) row.appendChild(el('span', 'set-note', t.note));
+      box.appendChild(row);
+    });
+    $('set-avoid-weekend').checked = settings.avoidWeekend;
+  }
+
+  // ---------- イベント ----------
+  function bind() {
+    $('patient').addEventListener('input', function () { current.patient = this.value; persist(); });
+    $('tx-date').addEventListener('change', function () { current.txDate = this.value; persist(); render(); });
+    $('units').addEventListener('change', function () { current.units = this.value; persist(); });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=kind]'), function (r) {
+      r.addEventListener('change', function () { if (r.checked) { current.kind = r.value; persist(); render(); } });
+    });
+    try { $('staff').value = localStorage.getItem('htx.staff') || ''; } catch (e) {}
+    $('staff').addEventListener('change', function () { try { localStorage.setItem('htx.staff', this.value); } catch (e) {} });
+
+    $('saved-cases').addEventListener('change', function () {
+      current = this.value && cases[this.value] ? cases[this.value] : newCase();
+      fillForm(); render();
+    });
+    $('btn-new').addEventListener('click', function () { current = newCase(); fillForm(); renderSaved(); render(); });
+    $('btn-delete').addEventListener('click', function () {
+      if (!cases[current.id]) { current = newCase(); fillForm(); render(); return; }
+      if (!confirm('「' + (current.patient || '名前なし') + '」の記録をこの端末から削除します。よろしいですか？')) return;
+      delete cases[current.id]; save(KEY_CASES, cases);
+      current = newCase(); fillForm(); renderSaved(); render();
+    });
+    $('btn-export').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '輸血_' + (current.patient || 'patient').replace(/[^\w぀-ヿ一-鿿-]/g, '_') + '_' + (current.txDate || 'undated') + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    $('file-import').addEventListener('change', function () {
+      var f = this.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var c = JSON.parse(r.result);
+          if (!c || typeof c.checks !== 'object') throw new Error('形式が違います');
+          c.id = c.id || 'c' + Date.now();
+          cases[c.id] = c; save(KEY_CASES, cases); current = c;
+          fillForm(); renderSaved(); render();
+        } catch (e) { alert('読み込めませんでした：' + e.message); }
+      };
+      r.readAsText(f);
+      this.value = '';
+    });
+    $('btn-print').addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('details'), function (d) { d.open = true; });
+      window.print();
+    });
+    $('btn-settings').addEventListener('click', function () { renderSettings(); $('settings-dialog').showModal(); });
+    $('set-avoid-weekend').addEventListener('change', function () { settings.avoidWeekend = this.checked; save(KEY_SETTINGS, settings); render(); });
+    $('btn-settings-reset').addEventListener('click', function () {
+      if (!confirm('日数を初期値に戻します。よろしいですか？')) return;
+      settings = defaultSettings(); save(KEY_SETTINGS, settings); renderSettings(); render();
+    });
+  }
+
+  if (P.draft === false) $('draft-notice').hidden = true;
+  bind(); fillForm(); renderSaved(); render();
+})();
