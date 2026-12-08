@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在宅輸血チェックシート</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>在宅輸血チェックシート <small>赤血球製剤</small></h1>
+  <nav class="header-actions no-print">
+    <button type="button" id="btn-print">印刷</button>
+    <button type="button" id="btn-settings">日数の設定</button>
+  </nav>
+</header>
+
+<div class="notice no-print" id="draft-notice">
+  この内容は院内確認前の案です。期限の日数・手順は院長の確認後に「日数の設定」と <code>js/data.js</code> で確定してください。
+</div>
+
+<main>
+  <!-- 患者と輸血日 -->
+  <section class="card" id="case-card">
+    <div class="case-row">
+      <label>患者（イニシャル・ID）
+        <input type="text" id="patient" placeholder="例：A.T / 1234" autocomplete="off">
+      </label>
+      <label>輸血予定日
+        <input type="date" id="tx-date">
+      </label>
+    </div>
+    <div class="case-row">
+      <fieldset class="seg" id="kind">
+        <legend>今回の輸血</legend>
+        <label><input type="radio" name="kind" value="first" checked> 在宅で初回</label>
+        <label><input type="radio" name="kind" value="repeat"> 在宅で2回目以降</label>
+      </fieldset>
+      <label>単位数
+        <select id="units">
+          <option value="1">1単位</option>
+          <option value="2" selected>2単位</option>
+          <option value="3">3単位</option>
+          <option value="4">4単位</option>
+        </select>
+      </label>
+      <label>担当者名（チェック時に記録）
+        <input type="text" id="staff" placeholder="例：佐藤" autocomplete="off">
+      </label>
+    </div>
+    <div class="case-row no-print">
+      <label class="grow">保存済みの患者
+        <select id="saved-cases"><option value="">― 新規 ―</option></select>
+      </label>
+      <button type="button" id="btn-new">新規</button>
+      <button type="button" id="btn-delete" class="danger">この記録を削除</button>
+      <button type="button" id="btn-export">ファイルに書き出す</button>
+      <label class="file-btn">ファイルを読み込む<input type="file" id="file-import" accept="application/json"></label>
+    </div>
+  </section>
+
+  <!-- 次にやること -->
+  <section class="card next" id="next-card" aria-live="polite"></section>
+
+  <!-- 進み具合 -->
+  <div class="progress no-print" id="progress"><div class="bar"></div><span></span></div>
+
+  <!-- 工程ごとのチェックリスト -->
+  <div id="phases"></div>
+</main>
+
+<!-- 日数の設定 -->
+<dialog id="settings-dialog">
+  <form method="dialog">
+    <h2>日数の設定</h2>
+    <p class="hint">輸血日を0日として、何日前（マイナス）・何日後（プラス）に行うかを決めます。この端末に保存されます。</p>
+    <div id="settings-fields"></div>
+    <label class="check"><input type="checkbox" id="set-avoid-weekend"> 検査提出・発注の期限が土日に当たるときは、前の金曜日に繰り上げる</label>
+    <div class="dialog-actions">
+      <button type="button" id="btn-settings-reset">初期値に戻す</button>
+      <button value="close" class="primary">閉じる</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="app-footer">
+  <p>記録はこの端末のブラウザ内に保存されます。端末を替えるときは「ファイルに書き出す」で保存してください。正式な記録はモバカルに残してください。</p>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
