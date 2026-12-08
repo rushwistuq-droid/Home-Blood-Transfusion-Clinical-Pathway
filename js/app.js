@@ -75,7 +75,15 @@
   function dueOf(item, txDate) {
     var t = timingOf(item);
     if (!t || !txDate) return null;
-    var d = addDays(txDate, settings.days[t.key]);
+    var n = settings.days[t.key];
+    var d;
+    if (t.biz) {
+      // 営業日で数える（休みの日を飛ばす）
+      d = txDate; var left = Math.abs(n), dir = n < 0 ? -1 : 1;
+      while (left > 0) { d = addDays(d, dir); if (!isClosed(d)) left--; }
+    } else {
+      d = addDays(txDate, n);
+    }
     var shifted = 0; // -1 = 前の金曜に繰り上げ / +1 = 次の月曜に繰り下げ
     if (settings.avoidWeekend && item.weekday) {
       // 輸血前の作業は前の金曜へ繰り上げ、輸血後の作業（輸血後感染症検査など）は次の月曜へ繰り下げ
@@ -116,10 +124,11 @@
     var chip = el('span', 'due');
     if (!due) return chip;
     var rel;
-    if (due.timing.days === 0) rel = '輸血当日';
-    else if (due.timing.days > 0) rel = '輸血' + due.timing.days + '日後';
-    else rel = '輸血' + (-due.timing.days) + '日前';
-    chip.textContent = fmt(due.date) + (due.timing.days < 0 ? ' までに' : '') + '（' + rel + (due.shifted < 0 ? '・休日のため繰上げ' : (due.shifted > 0 ? '・休日のため繰下げ' : '')) + '）';
+    var nd = settings.days[due.timing.key], unit = due.timing.biz ? '営業日' : '日';
+    if (nd === 0) rel = '輸血当日';
+    else if (nd > 0) rel = '輸血' + nd + unit + '後';
+    else rel = '輸血' + (-nd) + unit + '前';
+    chip.textContent = fmt(due.date) + (nd < 0 ? ' までに' : '') + '（' + rel + (due.shifted < 0 ? '・休日のため繰上げ' : (due.shifted > 0 ? '・休日のため繰下げ' : '')) + '）';
     if (due.tooEarly) {
       var w = el('span', 'warn', '⚠ 輸血日の' + (-due.earliest) + '日前より早くなります。この日に採った検体は規則上使えません。輸血日の曜日を変えるか、期限内の別の日（土日を含む）に採血してください');
       var wrap = el('span', 'due-wrap'); wrap.appendChild(chip); wrap.appendChild(w); return wrap;
