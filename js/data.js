@@ -38,7 +38,7 @@ window.PATHWAY = {
     { key: 'order',      days: -1,  label: '日赤血液センターへ発注',         note: '院内に血液専用保冷庫がなければ、輸血当日の定時便で届くよう前日までに発注。締切時刻は管轄の血液センターに要確認' },
     { key: 'xresult',    days: -1,  label: '検査結果の確認',                 note: '' },
     { key: 'supplies',   days: -1,  label: '物品の準備',                     note: '' },
-    { key: 'day',        days: 0,   label: '輸血当日',                       note: '' },
+    { key: 'day',        days: 0,   label: '輸血当日',                       note: '製剤の受け取りは金曜午後まで。土日・祝日・年末年始は輸血日にしない' },
     { key: 'followCall', days: 1,   label: '翌日の状態確認',                 note: '遅発性の副作用を確認' },
     { key: 'effect',     days: 7,   label: '効果判定（Hb）',                 note: '次回輸血の要否・時期を判断' },
     { key: 'bagKeep',    days: 7,   label: '使用済みバッグの廃棄',           note: 'ガイドでは約1週間の冷蔵保存が望ましいとされる' },

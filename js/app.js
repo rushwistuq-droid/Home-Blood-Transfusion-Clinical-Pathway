@@ -145,6 +145,14 @@
       box.appendChild(el('p', 'hint', '入れると、検査・発注・準備をそれぞれ「いつまでに」行うかが表示されます。'));
       return;
     }
+    if (isClosed(tx)) {
+      // 製剤は金曜午後までに受け取る運用（金曜夕方にBMLへクロスマッチを提出するため）。土日・祝日・年末年始は輸血日にしない
+      var prevOpen = tx;
+      do { prevOpen = addDays(prevOpen, -1); } while (isClosed(prevOpen));
+      box.appendChild(el('h2', 'warn', '⚠ この日は輸血予定日にできません（受け取り不可）'));
+      box.appendChild(el('p', 'hint', '製剤の受け取りは金曜日の午後までです。金曜夕方にBMLへクロスマッチを提出するため、土曜・日曜・祝日は受け取れません。輸血予定日を ' + fmt(prevOpen) + ' 以前にしてください。'));
+      return;
+    }
     var todo = [];
     P.phases.forEach(function (ph) {
       ph.items.forEach(function (it) {
