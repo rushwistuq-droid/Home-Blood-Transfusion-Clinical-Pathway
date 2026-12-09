@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>印刷用の書類</title><style>
+@page { size: A4; margin: 15mm 14mm; }
+body { font-family: "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+       font-size: 11pt; line-height: 1.6; color: #000; max-width: 182mm; margin: 0 auto; padding: 8mm 0; }
+h1 { font-size: 16pt; border-bottom: 2px solid #000; padding-bottom: 2mm; margin: 0 0 4mm; }
+h2 { font-size: 13pt; border-left: 5px solid #000; padding-left: 2mm; margin: 6mm 0 2mm; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 4mm 0 1mm; break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #444; padding: 1.5mm 2mm; vertical-align: top; }
+th { background: #eee; }
+hr { border: 0; border-top: 1px dashed #888; margin: 5mm 0; }
+a { color: inherit; text-decoration: none; }
+.toolbar { position: sticky; top: 0; background: #fff; padding: 6px 0; margin-bottom: 6px; }
+.toolbar button { font-size: 14px; padding: 6px 14px; }
+@media print { .toolbar { display: none; } body { padding: 0; } }
+</style></head>
+<body><div class="toolbar"><button onclick="window.print()">印刷する</button></div>
+<h1>印刷用の書類（仮）</h1><p>開いて「印刷する」を押してください。A4用です。</p><ul><li><a href="consent.html">説明書と同意書</a></li><li><a href="pamphlet.html">患者・家族向けパンフレット</a></li><li><a href="supplies.html">物品リスト</a></li><li><a href="nursing-instructions.html">訪問看護への指示（別紙）</a></li></ul>
+</body></html>

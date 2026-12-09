@@ -34,4 +34,10 @@
 | `docs/adverse-reactions.md` | 副作用が起きたときの対応フロー |
 | `docs/consent.md` | 輸血同意書（案） |
 | `docs/pamphlet.md` | 患者・家族向けパンフレット（案） |
+| `docs/nursing-instructions.md` | 訪問看護への指示（指示書の別紙・仮） |
 | `docs/references.md` | 根拠にしたガイドライン・出典 |
+
+## 印刷用（print/）
+
+`print/index.html` を開くと、同意書・パンフレット・物品リスト・訪問看護への指示を A4 で印刷できます（いずれも仮の版です）。
+文書（docs/*.md）を直したら `python tools/build_print.py`（要 `pip install markdown`）で作り直してください。

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物品リスト</title><style>
+@page { size: A4; margin: 15mm 14mm; }
+body { font-family: "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+       font-size: 11pt; line-height: 1.6; color: #000; max-width: 182mm; margin: 0 auto; padding: 8mm 0; }
+h1 { font-size: 16pt; border-bottom: 2px solid #000; padding-bottom: 2mm; margin: 0 0 4mm; }
+h2 { font-size: 13pt; border-left: 5px solid #000; padding-left: 2mm; margin: 6mm 0 2mm; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 4mm 0 1mm; break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #444; padding: 1.5mm 2mm; vertical-align: top; }
+th { background: #eee; }
+hr { border: 0; border-top: 1px dashed #888; margin: 5mm 0; }
+a { color: inherit; text-decoration: none; }
+.toolbar { position: sticky; top: 0; background: #fff; padding: 6px 0; margin-bottom: 6px; }
+.toolbar button { font-size: 14px; padding: 6px 14px; }
+@media print { .toolbar { display: none; } body { padding: 0; } }
+</style></head>
+<body><div class="toolbar"><button onclick="window.print()">印刷する</button></div>
+<h1>在宅赤血球輸血 物品リスト</h1>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>記入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>患者名</td>
+<td></td>
+</tr>
+<tr>
+<td>輸血日</td>
+<td>　　年　　月　　日</td>
+</tr>
+<tr>
+<td>準備者</td>
+<td></td>
+</tr>
+<tr>
+<td>確認者</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>数量は目安です。院内の在庫に合わせて変えてください。</li>
+<li>持ち出し ✓ 欄：準備して訪問に持っていったら ✓ を入れる。</li>
+<li>返却・補充 ✓ 欄：戻ったら、または補充したら ✓ を入れる。</li>
+<li>救急薬の内容は院長が決めます。一覧は 副作用対応 5章 にあります。</li>
+</ul>
+<hr />
+<h2>物品一覧</h2>
+<table>
+<thead>
+<tr>
+<th>区分</th>
+<th>物品名</th>
+<th>数量（目安）</th>
+<th>持ち出し ✓</th>
+<th>返却・補充 ✓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>穿刺・輸液</td>
+<td>輸血セット（ろ過装置付き）</td>
+<td>1本</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>留置針</td>
+<td>1本</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>消毒用品</td>
+<td>1式</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>駆血帯</td>
+<td>1本</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>手袋</td>
+<td>数組</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>点滴スタンド（またはS字フック）</td>
+<td>1式</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>固定具（テープ等）</td>
+<td>1式</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>穿刺・輸液</td>
+<td>生理食塩液（有害事象時に体に近い位置から開始する用）</td>
+<td>1本</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>輸血</td>
+<td>赤血球製剤（日赤に発注した単位数。照射赤血球液-LR）</td>
+<td>発注数</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>製剤搬送</td>
+<td>保冷輸送容器</td>
+<td>1個</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>製剤搬送</td>
+<td>保冷剤</td>
+<td>院内で決める</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>製剤搬送</td>
+<td>最低最高温度計（2〜6℃の記録用）</td>
+<td>1個</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>製剤搬送</td>
+<td>血液専用保冷庫（院内にある場合のみ。家庭用冷蔵庫は不可）</td>
+<td>院内で決める</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>観察・測定</td>
+<td>体温計</td>
+<td>1本</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>観察・測定</td>
+<td>血圧計</td>
+<td>1台</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>観察・測定</td>
+<td>パルスオキシメーター（SpO2）</td>
+<td>1台</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>観察・測定</td>
+<td>時計（開始・終了時刻の記録用）</td>
+<td>1個</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>救急対応</td>
+<td>救急セット（薬剤・酸素などの内容は 副作用対応 5. 救急セットに入れる薬と物品 を見る。内容は院長が決める）</td>
+<td>1式</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>救急対応</td>
+<td>緊急連絡先カード（24時間つながる連絡先）</td>
+<td>1枚</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>同意書（原本。スキャンしてモバカルへ）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>同意書の写し（患者に渡す用）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>検査結果（照合用：血液型・不規則抗体・交差適合試験）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>記録用紙（製剤番号・開始終了時刻・バイタル・副作用の有無・温度記録）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>輸血手帳</td>
+<td>1冊</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>訪問看護への指示書（観察項目・中止基準・連絡先を明記）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>記録・書類</td>
+<td>パンフレット（輸血中・輸血後の注意）</td>
+<td>1部</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>感染対策・廃棄</td>
+<td>使用済みバッグ持ち帰り用の袋</td>
+<td>1枚</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>感染対策・廃棄</td>
+<td>針捨て容器（感染性廃棄物用）</td>
+<td>1個</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>感染対策・廃棄</td>
+<td>保管検体の容器（血清・血漿約2mL。-20℃以下で保管）</td>
+<td>院内で決める</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>確認メモ</h2>
+<ul>
+<li>使用済みバッグは約1週間の冷蔵保存が望ましいとされています。保管場所は院内で決めてください。</li>
+<li>製剤は2〜6℃を保ちます。保冷できない場合の運用は院内で確認してください。</li>
+<li>救急薬の具体的な薬剤名・用量は、このリストには書いていません。副作用対応 5章 の案をもとに、院長が内容を決めてください。</li>
+</ul>
+</body></html>
