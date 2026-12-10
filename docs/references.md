@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 1 | 日本輸血・細胞治療学会「在宅赤血球輸血ガイド」（2017年10月）。学会の掲載ページ | https://yuketsu.jstmct.or.jp/medical/guidelines/ ／ PDF: http://yuketsu.jstmct.or.jp/wp-content/uploads/2017/10/685cbd22710cc14528f43ad15b9b8603.pdf | manual: 対象、付添人、同席1時間、投与速度、観察、検査、検体保管、記録／ adverse: 共通の初期対応、遅発性症状／ consent: 追加項目／ pamphlet |
 | 2 | 日本輸血・細胞治療学会「輸血療法実践ガイド」（令和8年2月）p.34, 75-77（在宅）ほか | https://www.mhlw.go.jp/content/11127000/001729056.pdf | manual: 保冷容器・保冷剤、家庭用冷蔵庫不可／ adverse: 各副反応（p.22-26, p.38-39, p.47） |
-| 3 | 厚生労働省「輸血療法の実施に関する指針」（令和2年3月一部改正） | https://www.mhlw.go.jp/content/11127000/001665402.pdf | manual: 血液型2検体、交差適合の採血時期、保管検体、記録20年、出庫後60分、開始後5分の観察／ consent: 説明項目（I-2-3） |
+| 3 | **【令和8年3月24日廃止】** 厚生労働省「輸血療法の実施に関する指針」（令和2年3月一部改正）。「血液製剤の使用指針」「血液製剤保管管理マニュアル」とともに廃止され、内容は #2 の「輸血療法実践ガイド」（令和8年2月）に統合された（医薬発0324第2号 https://www.mhlw.go.jp/content/11120000/001680857.pdf ）。以下の「指針」は、この旧指針を指す。 | https://www.mhlw.go.jp/content/11127000/001665402.pdf | manual: 血液型2検体、交差適合の採血時期、保管検体、記録20年、出庫後60分、開始後5分の観察／ consent: 説明項目（I-2-3） |
 | 4 | PMDA 添付文書「照射赤血球液-LR『日赤』」 | https://www.pmda.go.jp/PmdaSearch/iyakuDetail/530286_6342410X3032_1_07 | manual: 有効期間（28日）、貯法2〜6℃、フィルター、投与速度、混注禁止、記録20年 |
 | 5 | 広島県掲載の在宅赤血球輸血ガイド概要 | https://www.pref.hiroshima.lg.jp/uploaded/attachment/517837.pdf | manual: 投与速度の補助確認 |
 | 6 | 宮城県赤十字血液センター「発注手順」（2026年4月1日版） | https://www.bs.jrc.or.jp/th/miyagi/process/files/20260401_8-e.pdf | manual: 定時便の締切（9:30／13:30）、キャンセルの例。**他地域は別に確認** |
