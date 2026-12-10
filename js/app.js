@@ -196,6 +196,7 @@
       h.appendChild(el('span', 'num', String(idx + 1)));
       h.appendChild(document.createTextNode(ph.title));
       var cnt = items.filter(function (i) { return current.checks[i.id]; }).length;
+      h.appendChild(el('span', 'print-tag', (current.patient || '患者未入力') + '／輸血 ' + (tx ? fmt(tx) : '日付未定')));
       h.appendChild(el('span', 'count', cnt + ' / ' + items.length));
       sec.appendChild(h);
       if (ph.note) sec.appendChild(el('p', 'phase-note', ph.note));
@@ -229,6 +230,7 @@
         if (chk) meta.appendChild(el('span', 'stamp', '✓ ' + (chk.by || '') + ' ' + fmtStamp(chk.at)));
         body.appendChild(meta);
         lab.appendChild(body);
+        lab.appendChild(el('span', 'sign-box', '実施日　　／　サイン'));
         li.appendChild(lab);
 
         if (it.detail && it.detail.length) {
@@ -271,7 +273,13 @@
     Array.prototype.forEach.call(document.querySelectorAll('input[name=kind]'), function (r) { r.checked = r.value === current.kind; });
   }
 
-  function render() { renderNext(); renderPhases(); }
+  function renderPrintMeta() {
+    var d = new Date();
+    $('print-meta').textContent = '印刷日 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() +
+      '　／　患者 ' + (current.patient || '未入力') + '　／　輸血予定日 ' + (current.txDate ? fmt(parseDate(current.txDate)) : '未定') +
+      '　／　' + (current.kind === 'first' ? '在宅で初回' : '在宅で2回目以降') + '　' + current.units + '単位';
+  }
+  function render() { renderNext(); renderPhases(); renderPrintMeta(); }
 
   // ---------- 設定画面 ----------
   function renderSettings() {
@@ -338,6 +346,7 @@
       r.readAsText(f);
       this.value = '';
     });
+    window.addEventListener('beforeprint', renderPrintMeta);
     $('btn-print').addEventListener('click', function () {
       Array.prototype.forEach.call(document.querySelectorAll('details'), function (d) { d.open = true; });
       window.print();
