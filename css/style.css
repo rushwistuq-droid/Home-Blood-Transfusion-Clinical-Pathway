@@ -122,19 +122,36 @@ dialog h2 { margin-top: 0; }
 
 .app-footer { max-width: 900px; margin: 0 auto; padding: 0 16px 30px; color: var(--sub); font-size: .8rem; }
 
+.print-only, .print-tag, .sign-box { display: none; }
 @media print {
-  body { background: #fff; font-size: 11pt; }
-  .no-print, .next-list li { cursor: auto; }
-  .no-print, .app-footer, #next-card .hint { display: none !important; }
-  .app-header { background: #fff; color: #000; border-bottom: 2px solid #000; padding: 4px 0; }
-  .card { border: 1px solid #999; break-inside: avoid-page; margin-top: 8px; padding: 8px 10px; }
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; font-size: 10.5pt; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print, .app-footer .hint, #next-card, #draft-notice { display: none !important; }
+  .app-header { background: #fff; color: #000; border-bottom: 2px solid #000; padding: 2px 0; }
+  .app-header h1 { font-size: 15pt; }
+  .print-only { display: block; margin: 4px 0; font-weight: bold; font-size: 10pt; }
+  main { max-width: none; padding: 0; }
+  .app-footer { max-width: none; padding: 0; margin-top: 6px; }
+  .app-footer p:not(.print-only) { display: none; }
+  .card { border: 1px solid #999; border-radius: 4px; margin-top: 6px; padding: 6px 8px; }
+  #case-card .case-row { margin-bottom: 2px; }
   .phase { border-top: 3px solid #000; }
-  .phase .num { background: #000; }
-  .item { padding: 4px; break-inside: avoid; }
-  .item.late, .item.today { background: none; }
-  details { margin-left: 36px; }
+  .phase h2, .phase-note { break-after: avoid; }
+  .phase h2 { font-size: 11.5pt; }
+  .phase .num { background: #000; color: #fff; }
+  .print-tag { display: inline; margin-left: auto; font-size: 9pt; font-weight: normal; color: #333; }
+  .phase .count { margin-left: 10px; }
+  .item { padding: 3px 4px; break-inside: avoid; }
+  .item-main { align-items: center; }
+  .item-body { flex: 1; }
+  .sign-box { display: inline-block; flex: none; width: 34mm; border-bottom: 1px solid #555; font-size: 7.5pt; color: #777; text-align: center; padding-top: 6mm; }
+  .item.done .item-text { text-decoration: none; color: #000; }
+  .item.late, .item.today, .item.soon { background: none; }
+  .item.late .due, .item.today .due, .item.soon .due { color: #000; font-weight: normal; }
+  .item.late .due::before, .item.today .due::before { content: none; }
+  .item-meta { font-size: 8.5pt; }
+  details { margin: 2px 0 0 36px; font-size: 9pt; }
   summary { display: none; }
 }
-
 .due-wrap { display: inline-flex; flex-direction: column; }
 .warn { color: var(--late); font-weight: bold; }
