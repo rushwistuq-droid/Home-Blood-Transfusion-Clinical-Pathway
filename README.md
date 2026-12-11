@@ -34,4 +34,5 @@
 | `docs/adverse-reactions.md` | 副作用が起きたときの対応フロー |
 | `docs/consent.md` | 輸血同意書（案） |
 | `docs/pamphlet.md` | 患者・家族向けパンフレット（案） |
+| `docs/mitaka-comparison.md` | 三鷹院の資料との比較（差と、取り入れた点） |
 | `docs/references.md` | 根拠にしたガイドライン・出典 |
