@@ -1,0 +1,43 @@
+.docs-main { max-width: 900px; margin: 0 auto; padding: 0 12px 40px; }
+.btn-link { color: #fff; text-decoration: underline; }
+.docs-main h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.docs-main h3 { font-size: .95rem; margin: 12px 0 4px; color: var(--sub); }
+.doc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.doc-row .t { flex: 1 1 240px; }
+.doc-row .t b { display: block; }
+.doc-row .t span { color: var(--sub); font-size: .85rem; }
+.doc-row a, .doc-row button { font-size: .9rem; }
+.doc-row a.dl { display: inline-block; padding: 6px 12px; border: 1px solid #8b1e2d; border-radius: 6px; color: #8b1e2d; text-decoration: none; }
+.doc-row .unset { color: var(--sub); font-size: .85rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 8px 0; }
+.grid label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--sub); }
+.grid input { font-size: 1rem; padding: 6px; }
+.privacy { color: #1d5fa8; }
+.actions { margin-top: 10px; }
+.preview { border: 1px solid var(--line); background: #fff; padding: 10px; font-size: 14px; overflow-x: auto; }
+
+/* 印刷用の書式（画面でもプレビューで使う） */
+.sheet h1 { font-size: 15pt; margin: 0 0 4px; }
+.sheet h2 { font-size: 11.5pt; margin: 10px 0 3px; border-bottom: 1px solid #000; }
+.sheet p, .sheet li { margin: 2px 0; }
+.sheet ul { padding-left: 1.3em; margin: 2px 0; }
+.sheet table { border-collapse: collapse; width: 100%; margin: 4px 0; }
+.sheet th, .sheet td { border: 1px solid #555; padding: 3px 5px; text-align: left; vertical-align: top; font-weight: normal; }
+.sheet thead th { background: #eee; font-weight: bold; }
+.sheet .pid { border: 1px solid #000; padding: 3px 6px; font-size: 10pt; margin-bottom: 6px; }
+.sheet .blank { display: inline-block; min-width: 5em; border-bottom: 1px solid #000; padding: 0 3px; }
+.sheet .draft { font-size: 9pt; color: #555; }
+.sheet .box { width: 14mm; text-align: center; }
+.sheet table.layout { border: 0; } .sheet table.layout td, .sheet table.layout th { border: 0; padding: 0; background: none; }
+.sheet .sign td { height: 11mm; }
+
+.print-area { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; font-size: 10.5pt; line-height: 1.4; }
+  .no-print { display: none !important; }
+  .print-area { display: block; }
+  .sheet table.layout thead { display: table-header-group; }
+  .sheet tr, .sheet h2 { break-inside: avoid; }
+  .sheet h2 { break-after: avoid; }
+}
