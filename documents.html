@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>関連書類 - 在宅輸血チェックシート</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/documents.css">
+</head>
+<body>
+<header class="app-header no-print">
+  <h1>関連書類 <small>在宅輸血チェックシート</small></h1>
+  <nav class="header-actions"><a class="btn-link" href="index.html">← チェックシートへ戻る</a></nav>
+</header>
+
+<main class="docs-main no-print">
+  <section class="card">
+    <h2>書類の一覧</h2>
+    <div id="doc-list"></div>
+    <p class="hint">リンクは SharePoint / OneDrive の共有リンクです（組織内のみ）。設定の仕方は <code>js/docs-config.js</code> の冒頭を見てください。</p>
+  </section>
+
+  <section class="card" id="fill-card">
+    <h2>入力して印刷</h2>
+    <p class="hint privacy">入力した内容は、この画面の中だけで使います。保存も送信もしません（ページを閉じる・再読み込みで消えます）。</p>
+    <div class="grid">
+      <label>患者名<input type="text" id="f-name" autocomplete="off"></label>
+      <label>患者ID<input type="text" id="f-id" autocomplete="off"></label>
+      <label>輸血日<input type="date" id="f-date"></label>
+      <label>準備者<input type="text" id="f-preparer" autocomplete="off"></label>
+      <label>確認者<input type="text" id="f-checker" autocomplete="off"></label>
+      <label>医療機関名<input type="text" id="f-facility" autocomplete="off"></label>
+      <label>説明した医師<input type="text" id="f-doctor" autocomplete="off"></label>
+      <label>説明日<input type="date" id="f-explain"></label>
+    </div>
+    <p class="hint">空欄のところは、印刷した紙に手書きできます。「医療機関名」だけはこの端末に覚えておきます。</p>
+    <fieldset class="seg"><legend>印刷する書式</legend>
+      <label><input type="radio" name="tpl" value="supplies" checked> 物品チェックリスト</label>
+      <label><input type="radio" name="tpl" value="consent"> 説明書・同意書</label>
+    </fieldset>
+    <div class="actions"><button type="button" class="primary" id="btn-print-doc">印刷する</button></div>
+  </section>
+
+  <section class="card">
+    <h2>印刷の見え方</h2>
+    <div id="preview" class="preview"></div>
+  </section>
+</main>
+
+<div id="print-area" class="print-area"></div>
+
+<script src="js/docs-config.js"></script>
+<script src="js/docs.js"></script>
+</body>
+</html>
