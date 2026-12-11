@@ -155,3 +155,11 @@ dialog h2 { margin-top: 0; }
 }
 .due-wrap { display: inline-flex; flex-direction: column; }
 .warn { color: var(--late); font-weight: bold; }
+
+/* 共有版：ログイン名・保存状況 */
+.header-link { color: #fff; margin-right: 8px; }
+.whoami, .sync-status { font-size: .8rem; margin-right: 10px; opacity: .95; }
+.sync-status.bad { background: #fff; color: #b3261e; padding: 1px 6px; border-radius: 3px; font-weight: 700; }
+.notice.bad { background: #fde8e8; border-color: #b3261e; color: #7a1410; }
+.hint { display: block; font-weight: 400; color: #666; font-size: .75rem; }
+@media print { .whoami, .sync-status { display: none; } }

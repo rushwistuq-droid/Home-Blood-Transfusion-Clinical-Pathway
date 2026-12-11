@@ -5,7 +5,6 @@
   'use strict';
 
   var P = window.PATHWAY;
-  var KEY_CASES = 'htx.cases.v1';
   var KEY_SETTINGS = 'htx.settings.v1';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -87,18 +86,100 @@
     return { date: d, shifted: shifted, timing: t, tooEarly: tooEarly, earliest: item.earliest };
   }
 
-  // ---------- 症例 ----------
-  var cases = load(KEY_CASES, {});
+  // ---------- 症例（サーバーに保存。全員で共有） ----------
+  var cases = {};
+  var me = '';
   var current = newCase();
 
   function newCase() {
-    return { id: 'c' + Date.now(), patient: '', txDate: '', kind: 'first', units: '2', checks: {} };
+    var rnd = Math.random().toString(36).slice(2, 8);
+    return { id: 'c' + Date.now().toString(36) + rnd, rev: 0, patient: '', txDate: '', kind: 'first', units: '2', checks: {} };
   }
+  function shortName(email) { return (email || '').split('@')[0]; }
+
+  function setStatus(text, bad) {
+    var s = $('sync-status');
+    s.textContent = text;
+    s.className = 'sync-status' + (bad ? ' bad' : '');
+  }
+  function api(method, path, body) {
+    var opt = { method: method, credentials: 'same-origin', headers: { 'X-Requested-With': 'htx' }, redirect: 'manual' };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(path, opt).then(function (r) {
+      // ログインの有効期限切れ：Access のログイン画面へ飛ばされる／401
+      if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403 && path === '/api/me') {
+        var e = new Error('login'); e.login = true; throw e;
+      }
+      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
+    });
+  }
+  function loginExpired() {
+    setStatus('ログインが切れました。ページを再読み込みしてください', true);
+    $('relogin').hidden = false;
+  }
+
+  var saveTimer = null, saving = false, again = false;
+  function isEmptyCase(c) { return !c.patient && !c.txDate && !Object.keys(c.checks).length; }
   function persist() {
-    if (!current.patient && !current.txDate && !Object.keys(current.checks).length) return;
+    if (isEmptyCase(current) && !current.rev) return;
     cases[current.id] = current;
-    save(KEY_CASES, cases);
     renderSaved();
+    setStatus('保存中…');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 400);
+  }
+  function flush() {
+    saveTimer = null;
+    if (saving) { again = true; return; }
+    var c = current;                        // この時点の症例を送る
+    if (isEmptyCase(c) && !c.rev) { setStatus(''); return; }
+    saving = true;
+    var sent = JSON.parse(JSON.stringify(c));
+    api('PUT', '/api/cases/' + c.id, { rev: c.rev || 0, case: sent }).then(function (r) {
+      saving = false;
+      if (r.status === 200) {
+        c.rev = r.body.case.rev;
+        Object.keys(c.checks).forEach(function (k) { if (r.body.case.checks[k]) c.checks[k] = r.body.case.checks[k]; });
+        setStatus('保存しました ' + fmtStamp(new Date().toISOString()));
+        if (again) { again = false; flush(); } else render();
+      } else if (r.status === 409) {
+        again = false;
+        alert('ほかの人が先に更新していました。最新の内容を読み込みます。\n（いまの入力は反映されていません。もう一度入力してください）');
+        if (r.body.case) cases[c.id] = r.body.case; else delete cases[c.id];
+        if (current.id === c.id) current = cases[c.id] || newCase();
+        fillForm(); renderSaved(); render(); setStatus('');
+      } else {
+        setStatus('保存できませんでした（もう一度操作してください）', true);
+      }
+    }).catch(function (e) {
+      saving = false;
+      if (e.login) loginExpired(); else setStatus('保存できませんでした。通信を確認してください', true);
+    });
+  }
+
+  // 他の人の更新を30秒ごとに取り込む（入力中・保存中は触らない）
+  function pull(initial) {
+    return api('GET', '/api/cases').then(function (r) {
+      if (r.status !== 200) throw new Error('load');
+      if (saving || saveTimer) return;
+      var seen = {};
+      r.body.cases.forEach(function (sc) {
+        seen[sc.id] = true;
+        var lc = cases[sc.id];
+        if (!lc || (lc.rev || 0) < sc.rev) {
+          cases[sc.id] = sc;
+          if (current.id === sc.id) { current = sc; if (document.activeElement !== $('patient')) fillForm(); }
+        }
+      });
+      Object.keys(cases).forEach(function (id) {
+        if (!seen[id] && cases[id].rev) {          // 他の人が削除した
+          delete cases[id];
+          if (current.id === id) { current = newCase(); fillForm(); }
+        }
+      });
+      renderSaved(); render();
+      if (initial) setStatus('');
+    });
   }
 
   function applies(item) { return !item.kinds || item.kinds.indexOf(current.kind) >= 0; }
@@ -215,7 +296,7 @@
         cb.type = 'checkbox';
         cb.checked = !!chk;
         cb.addEventListener('change', function () {
-          if (cb.checked) current.checks[it.id] = { by: $('staff').value.trim(), at: new Date().toISOString() };
+          if (cb.checked) current.checks[it.id] = { by: me, at: new Date().toISOString() };
           else delete current.checks[it.id];
           persist();
           render();
@@ -227,7 +308,7 @@
         var meta = el('span', 'item-meta');
         if (it.who) meta.appendChild(el('span', 'who', it.who));
         if (due) meta.appendChild(dueChip(due));
-        if (chk) meta.appendChild(el('span', 'stamp', '✓ ' + (chk.by || '') + ' ' + fmtStamp(chk.at)));
+        if (chk) meta.appendChild(el('span', 'stamp', '✓ ' + shortName(chk.by) + ' ' + fmtStamp(chk.at)));
         body.appendChild(meta);
         lab.appendChild(body);
         lab.appendChild(el('span', 'sign-box', '実施日　　／　サイン'));
@@ -259,7 +340,7 @@
     Object.keys(cases).map(function (k) { return cases[k]; })
       .sort(function (a, b) { return (b.txDate || '').localeCompare(a.txDate || ''); })
       .forEach(function (c) {
-        var o = el('option', null, (c.patient || '（名前なし）') + '　' + (c.txDate || '日付未定') + '　' + (c.kind === 'first' ? '在宅で初回' : '在宅で2回目以降'));
+        var o = el('option', null, (c.patient || '（IDなし）') + '　' + (c.txDate || '日付未定') + '　' + (c.kind === 'first' ? '在宅で初回' : '在宅で2回目以降'));
         o.value = c.id;
         if (c.id === current.id) o.selected = true;
         sel.appendChild(o);
@@ -310,8 +391,6 @@
     Array.prototype.forEach.call(document.querySelectorAll('input[name=kind]'), function (r) {
       r.addEventListener('change', function () { if (r.checked) { current.kind = r.value; persist(); render(); } });
     });
-    try { $('staff').value = localStorage.getItem('htx.staff') || ''; } catch (e) {}
-    $('staff').addEventListener('change', function () { try { localStorage.setItem('htx.staff', this.value); } catch (e) {} });
 
     $('saved-cases').addEventListener('change', function () {
       current = this.value && cases[this.value] ? cases[this.value] : newCase();
@@ -320,9 +399,13 @@
     $('btn-new').addEventListener('click', function () { current = newCase(); fillForm(); renderSaved(); render(); });
     $('btn-delete').addEventListener('click', function () {
       if (!cases[current.id]) { current = newCase(); fillForm(); render(); return; }
-      if (!confirm('「' + (current.patient || '名前なし') + '」の記録をこの端末から削除します。よろしいですか？')) return;
-      delete cases[current.id]; save(KEY_CASES, cases);
-      current = newCase(); fillForm(); renderSaved(); render();
+      if (!confirm('「' + (current.patient || 'IDなし') + '」の記録を削除します。全員の画面から消えます。よろしいですか？')) return;
+      var id = current.id;
+      api('DELETE', '/api/cases/' + id).then(function (r) {
+        if (r.status !== 200) throw new Error('delete');
+        delete cases[id];
+        current = newCase(); fillForm(); renderSaved(); render();
+      }).catch(function (e) { if (e.login) loginExpired(); else alert('削除できませんでした。もう一度試してください。'); });
     });
     $('btn-export').addEventListener('click', function () {
       var blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
@@ -338,9 +421,13 @@
         try {
           var c = JSON.parse(r.result);
           if (!c || typeof c.checks !== 'object') throw new Error('形式が違います');
-          c.id = c.id || 'c' + Date.now();
-          cases[c.id] = c; save(KEY_CASES, cases); current = c;
-          fillForm(); renderSaved(); render();
+          // 読み込んだ記録は新しい症例として登録する（他の人の記録を上書きしない）
+          var n = newCase();
+          n.patient = String(c.patient || '').slice(0, 40); n.txDate = c.txDate || ''; n.kind = c.kind === 'repeat' ? 'repeat' : 'first';
+          n.units = String(c.units || '2'); n.checks = {};
+          Object.keys(c.checks || {}).forEach(function (k) { n.checks[k] = { by: me, at: new Date().toISOString() }; });
+          cases[n.id] = n; current = n;
+          fillForm(); renderSaved(); render(); persist();
         } catch (e) { alert('読み込めませんでした：' + e.message); }
       };
       r.readAsText(f);
@@ -361,4 +448,14 @@
 
   if (P.draft === false) $('draft-notice').hidden = true;
   bind(); fillForm(); renderSaved(); render();
+  setStatus('読み込み中…');
+  api('GET', '/api/me').then(function (r) {
+    if (r.status !== 200) throw new Error('me');
+    me = r.body.email; $('whoami').textContent = shortName(me) + ' でログイン中';
+    return pull(true);
+  }).then(function () {
+    setInterval(function () { pull(false).catch(function () {}); }, 30000);
+  }).catch(function (e) {
+    if (e.login) loginExpired(); else setStatus('サーバーに接続できません', true);
+  });
 })();

@@ -10,12 +10,15 @@
 <header class="app-header">
   <h1>在宅輸血チェックシート <small>赤血球製剤</small></h1>
   <nav class="header-actions no-print">
-    <a class="btn-link" href="documents.html" style="color:#fff;margin-right:8px">関連書類</a>
+    <span id="whoami" class="whoami"></span>
+    <span id="sync-status" class="sync-status" role="status"></span>
+    <a class="btn-link header-link" href="documents.html">関連書類</a>
     <button type="button" id="btn-print">印刷</button>
     <button type="button" id="btn-settings">日数の設定</button>
   </nav>
 </header>
 
+<div class="notice bad no-print" id="relogin" hidden>ログインの有効期限が切れました。<a href="">再読み込みしてログインし直してください</a>。入力中の内容は保存されていない可能性があります。</div>
 <div class="notice no-print" id="draft-notice">
   この内容は院内確認前の案です。期限の日数・手順は院長の確認後に「日数の設定」と <code>js/data.js</code> で確定してください。
 </div>
@@ -25,8 +28,9 @@
   <!-- 患者と輸血日 -->
   <section class="card" id="case-card">
     <div class="case-row">
-      <label>患者（イニシャル・ID）
-        <input type="text" id="patient" placeholder="例：A.T / 1234" autocomplete="off">
+      <label>患者ID（院内ID）
+        <input type="text" id="patient" maxlength="40" placeholder="例：1234" autocomplete="off">
+        <small class="hint">氏名・イニシャルは入れないでください（共有サーバーに保存されます）</small>
       </label>
       <label>輸血予定日
         <input type="date" id="tx-date">
@@ -45,9 +49,6 @@
           <option value="3">3単位</option>
           <option value="4">4単位</option>
         </select>
-      </label>
-      <label>担当者名（チェック時に記録）
-        <input type="text" id="staff" placeholder="例：佐藤" autocomplete="off">
       </label>
     </div>
     <div class="case-row no-print">
@@ -75,7 +76,7 @@
 <dialog id="settings-dialog">
   <form method="dialog">
     <h2>日数の設定</h2>
-    <p class="hint">輸血日を0日として、何日前（マイナス）・何日後（プラス）に行うかを決めます。この端末に保存されます。</p>
+    <p class="hint">輸血日を0日として、何日前（マイナス）・何日後（プラス）に行うかを決めます。この端末だけに保存されます（共有されません）。</p>
     <div id="settings-fields"></div>
     <label class="check"><input type="checkbox" id="set-avoid-weekend"> 検査提出・発注などの期限が土日・祝日・年末年始に当たるときは、輸血前の作業は前の平日へ、輸血後の作業は後の平日へずらす</label>
     <div class="dialog-actions">
@@ -87,7 +88,7 @@
 
 <footer class="app-footer">
   <p class="print-only">院内確認前の案（版・確定日：＿＿＿＿＿）　正式な記録はモバカルに残してください。</p>
-  <p>記録はこの端末のブラウザ内に保存されます。端末を替えるときは「ファイルに書き出す」で保存してください。正式な記録はモバカルに残してください。</p>
+  <p>記録は院内共有のサーバーに保存され、ログインした職員全員が見られます。チェックには、ログイン名と時刻が自動で記録されます。正式な記録はモバカルに残してください。</p>
 </footer>
 
 <script src="js/data.js"></script>

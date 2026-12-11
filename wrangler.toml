@@ -1,0 +1,14 @@
+name = "home-transfusion-pathway"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# 下の3つは Cloudflare の画面で確認した値に書き換える（秘密の値ではありません）
+[vars]
+ACCESS_TEAM_DOMAIN = "CHANGE-ME.cloudflareaccess.com"   # Zero Trust のチーム名
+ACCESS_AUD = "CHANGE-ME"                                  # Access アプリケーションの AUD タグ
+ALLOWED_EMAIL_DOMAIN = "wakasaclinic.com"                 # このドメインのメールだけ許可
+
+[[d1_databases]]
+binding = "DB"
+database_name = "home-transfusion-pathway"
+database_id = "CHANGE-ME"
