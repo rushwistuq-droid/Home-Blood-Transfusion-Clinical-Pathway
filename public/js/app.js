@@ -118,6 +118,69 @@
     $('relogin').hidden = false;
   }
 
+  // ---------- 暗号化（患者ID・輸血日などは暗号文にしてから送る。合言葉・鍵はサーバーに送らない） ----------
+  var key = null;
+  function plainOf(c) { return { patient: c.patient, txDate: c.txDate, kind: c.kind, units: c.units }; }
+  function seal(c) {   // 画面の症例 → サーバーに送る形
+    return HTXCrypto.encrypt(key, plainOf(c), c.id).then(function (enc) {
+      var ck = {}; Object.keys(c.checks).forEach(function (k) { ck[k] = {}; });
+      return { enc: enc, checks: ck };
+    });
+  }
+  function openCase(sc) {   // サーバーの症例 → 画面の症例（復号できなければ null）
+    return HTXCrypto.decrypt(key, sc.enc, sc.id).then(function (p) {
+      return { id: sc.id, rev: sc.rev, patient: String(p.patient || ''), txDate: p.txDate || '', kind: p.kind === 'repeat' ? 'repeat' : 'first', units: String(p.units || '2'), checks: sc.checks || {} };
+    }).catch(function () { return null; });
+  }
+
+  // 合言葉の入力（初回は新しく決める。2台目以降は同じ合言葉を入れる）
+  function askPassphrase(first, salt, check) {
+    return new Promise(function (resolve) {
+      var dlg = $('key-dialog'), form = $('key-form'), err = $('key-error');
+      $('key-title').textContent = first ? '合言葉を決めてください（初回のみ）' : '合言葉を入力してください';
+      $('key-help').textContent = first
+        ? '患者ID・輸血日はこの合言葉で暗号化してから保存します。合言葉は院内の職員だけで共有し、紙で金庫などに保管してください。忘れると記録は誰にも読めなくなります。12文字以上。'
+        : 'この端末で最初の1回だけ入力します。院内で共有している合言葉です。';
+      $('key-pass2-row').hidden = !first;
+      $('key-pass').value = ''; $('key-pass2').value = ''; err.textContent = '';
+      if (!dlg.open) dlg.showModal();
+      form.onsubmit = function (ev) {
+        ev.preventDefault();
+        var pw = $('key-pass').value;
+        if (first && pw.length < 12) { err.textContent = '12文字以上にしてください'; return; }
+        if (first && pw !== $('key-pass2').value) { err.textContent = '2回の入力が一致しません'; return; }
+        err.textContent = '確認中…';
+        HTXCrypto.deriveKey(pw, salt).then(function (k) {
+          if (!first) {
+            return HTXCrypto.verifyCheck(k, check).then(function (ok) {
+              if (!ok) { err.textContent = '合言葉が違います'; return; }
+              finish(k);
+            });
+          }
+          return HTXCrypto.makeCheck(k).then(function (chk) {
+            return api('PUT', '/api/meta', { check: chk }).then(function (r) {
+              if (r.status !== 200) { err.textContent = '設定できませんでした。もう一度試してください'; return; }
+              if (r.body.check === chk) return finish(k);
+              // 同時に別の人が先に決めていた：その合言葉を入れてもらう
+              dlg.close(); resolve(askPassphrase(false, salt, r.body.check));
+            });
+          });
+        }).catch(function () { err.textContent = 'できませんでした。もう一度試してください'; });
+      };
+      function finish(k) { HTXCrypto.saveKey(k); dlg.close(); resolve(k); }
+    });
+  }
+  function ensureKey() {
+    return api('GET', '/api/meta').then(function (r) {
+      if (r.status !== 200) throw new Error('meta');
+      var salt = r.body.salt, check = r.body.check;
+      return HTXCrypto.loadKey().then(function (k) {
+        if (k && check) return HTXCrypto.verifyCheck(k, check).then(function (ok) { return ok ? k : null; });
+        return null;
+      }).then(function (k) { return k || askPassphrase(!check, salt, check); });
+    });
+  }
+
   var saveTimer = null, saving = false, again = false;
   function isEmptyCase(c) { return !c.patient && !c.txDate && !Object.keys(c.checks).length; }
   function persist() {
@@ -134,8 +197,9 @@
     var c = current;                        // この時点の症例を送る
     if (isEmptyCase(c) && !c.rev) { setStatus(''); return; }
     saving = true;
-    var sent = JSON.parse(JSON.stringify(c));
-    api('PUT', '/api/cases/' + c.id, { rev: c.rev || 0, case: sent }).then(function (r) {
+    seal(c).then(function (sent) {
+      return api('PUT', '/api/cases/' + c.id, { rev: c.rev || 0, case: sent });
+    }).then(function (r) {
       saving = false;
       if (r.status === 200) {
         c.rev = r.body.case.rev;
@@ -145,9 +209,11 @@
       } else if (r.status === 409) {
         again = false;
         alert('ほかの人が先に更新していました。最新の内容を読み込みます。\n（いまの入力は反映されていません。もう一度入力してください）');
-        if (r.body.case) cases[c.id] = r.body.case; else delete cases[c.id];
-        if (current.id === c.id) current = cases[c.id] || newCase();
-        fillForm(); renderSaved(); render(); setStatus('');
+        (r.body.case ? openCase(r.body.case) : Promise.resolve(null)).then(function (sc) {
+          if (sc) cases[c.id] = sc; else delete cases[c.id];
+          if (current.id === c.id) current = cases[c.id] || newCase();
+          fillForm(); renderSaved(); render(); setStatus('');
+        });
       } else {
         setStatus('保存できませんでした（もう一度操作してください）', true);
       }
@@ -162,23 +228,26 @@
     return api('GET', '/api/cases').then(function (r) {
       if (r.status !== 200) throw new Error('load');
       if (saving || saveTimer) return;
-      var seen = {};
-      r.body.cases.forEach(function (sc) {
-        seen[sc.id] = true;
-        var lc = cases[sc.id];
-        if (!lc || (lc.rev || 0) < sc.rev) {
-          cases[sc.id] = sc;
-          if (current.id === sc.id) { current = sc; if (document.activeElement !== $('patient')) fillForm(); }
-        }
+      var list = r.body.cases;
+      var need = list.filter(function (sc) { var lc = cases[sc.id]; return !lc || (lc.rev || 0) < sc.rev; });
+      return Promise.all(need.map(openCase)).then(function (opened) {
+        if (saving || saveTimer) return;           // 復号している間に入力が始まっていたら、今回は取り込まない
+        var seen = {};
+        list.forEach(function (sc) { seen[sc.id] = true; });
+        opened.forEach(function (c) {
+          if (!c) return;
+          cases[c.id] = c;
+          if (current.id === c.id) { current = c; if (document.activeElement !== $('patient')) fillForm(); }
+        });
+        Object.keys(cases).forEach(function (id) {
+          if (!seen[id] && cases[id].rev) {          // 他の人が削除した
+            delete cases[id];
+            if (current.id === id) { current = newCase(); fillForm(); }
+          }
+        });
+        renderSaved(); render();
+        if (initial) setStatus('');
       });
-      Object.keys(cases).forEach(function (id) {
-        if (!seen[id] && cases[id].rev) {          // 他の人が削除した
-          delete cases[id];
-          if (current.id === id) { current = newCase(); fillForm(); }
-        }
-      });
-      renderSaved(); render();
-      if (initial) setStatus('');
     });
   }
 
@@ -434,6 +503,10 @@
       this.value = '';
     });
     window.addEventListener('beforeprint', renderPrintMeta);
+    $('btn-forget-key').addEventListener('click', function () {
+      if (!confirm('この端末に保存した合言葉（鍵）を消します。次に開くとき、合言葉の入力が必要になります。よろしいですか？')) return;
+      HTXCrypto.clearKey().then(function () { location.reload(); });
+    });
     $('btn-print').addEventListener('click', function () {
       Array.prototype.forEach.call(document.querySelectorAll('details'), function (d) { d.open = true; });
       window.print();
@@ -452,6 +525,9 @@
   api('GET', '/api/me').then(function (r) {
     if (r.status !== 200) throw new Error('me');
     me = r.body.email; $('whoami').textContent = shortName(me) + ' でログイン中';
+    return ensureKey();
+  }).then(function (k) {
+    key = k;
     return pull(true);
   }).then(function () {
     setInterval(function () { pull(false).catch(function () {}); }, 30000);

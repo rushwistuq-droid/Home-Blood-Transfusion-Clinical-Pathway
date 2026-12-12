@@ -13,6 +13,7 @@
     <span id="whoami" class="whoami"></span>
     <span id="sync-status" class="sync-status" role="status"></span>
     <a class="btn-link header-link" href="documents.html">関連書類</a>
+    <button type="button" id="btn-forget-key" title="この端末に保存した合言葉を消します（共用パソコンを使い終えるとき）">合言葉を消す</button>
     <button type="button" id="btn-print">印刷</button>
     <button type="button" id="btn-settings">日数の設定</button>
   </nav>
@@ -72,6 +73,18 @@
   <div id="phases"></div>
 </main>
 
+<!-- 合言葉（暗号化の鍵） -->
+<dialog id="key-dialog">
+  <form id="key-form">
+    <h2 id="key-title"></h2>
+    <p class="hint" id="key-help"></p>
+    <label>合言葉 <input type="password" id="key-pass" autocomplete="off"></label>
+    <label id="key-pass2-row">もう一度 <input type="password" id="key-pass2" autocomplete="off"></label>
+    <p class="warn" id="key-error" role="alert"></p>
+    <div class="dialog-actions"><button class="primary" type="submit">OK</button></div>
+  </form>
+</dialog>
+
 <!-- 日数の設定 -->
 <dialog id="settings-dialog">
   <form method="dialog">
@@ -88,9 +101,10 @@
 
 <footer class="app-footer">
   <p class="print-only">院内確認前の案（版・確定日：＿＿＿＿＿）　正式な記録はモバカルに残してください。</p>
-  <p>記録は院内共有のサーバーに保存され、ログインした職員全員が見られます。チェックには、ログイン名と時刻が自動で記録されます。正式な記録はモバカルに残してください。</p>
+  <p>記録は院内共有のサーバーに保存されます。患者ID・輸血日は、合言葉で暗号化してから送るので、サーバーでは読めません。チェックには、ログイン名と時刻が自動で記録されます。正式な記録はモバカルに残してください。</p>
 </footer>
 
+<script src="js/crypto.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>

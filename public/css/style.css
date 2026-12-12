@@ -163,3 +163,7 @@ dialog h2 { margin-top: 0; }
 .notice.bad { background: #fde8e8; border-color: #b3261e; color: #7a1410; }
 .hint { display: block; font-weight: 400; color: #666; font-size: .75rem; }
 @media print { .whoami, .sync-status { display: none; } }
+#key-dialog { max-width: 28rem; }
+#key-dialog label { display: block; margin: .6rem 0; }
+#key-dialog input { width: 100%; }
+#key-error:empty { display: none; }
