@@ -35,4 +35,5 @@
 | `docs/consent.md` | 輸血同意書（案） |
 | `docs/pamphlet.md` | 患者・家族向けパンフレット（案） |
 | `docs/mitaka-comparison.md` | 三鷹院の資料との比較（差と、取り入れた点） |
+| `docs/open-items.md` / `docs/open-items.pdf` | 確認事項リスト（院長・BML・血液センター・現場。印刷用PDFあり） |
 | `docs/references.md` | 根拠にしたガイドライン・出典 |
